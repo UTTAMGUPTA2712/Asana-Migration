@@ -1,4 +1,4 @@
-"""Script 3 - `build_tasks.py` (DESIGN.md §8), the big one.
+"""Script 3 - `build_tasks.py`, the big one.
 
 Walks the export task by task (including subtasks - every task, wherever it
 sits in the tree, lives once in `data/<workspace>/tasks/`, already deduped
@@ -7,7 +7,7 @@ one job per task via the same `JobQueue`/`WorkerPool` as script 1
 (`--concurrency N`, its own `var/padmasana_jobs.json`), rather than holding
 everything in memory at once.
 
-Two passes (DESIGN.md §8's "the subtask problem"):
+Two passes (to solve the subtask problem: a parent must exist before its children):
 
 - **Pass 1** (`h_build_task_pass1`, many worker threads) - one job per task,
   `parent_task_uuid` left `null`. Every task row can be created safely
@@ -45,8 +45,7 @@ log = logging.getLogger("padmasana_migration.build_tasks")
 
 # <img ...> tags in a comment's html_text carrying both of these attributes
 # (attribute order isn't consistent across the export - seen both ways) are
-# an inline reference to one of the same task's own attachments (DESIGN.md
-# §5.7).
+# an inline reference to one of the same task's own attachments.
 _IMG_TAG_RE = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
 _ASANA_GID_ATTR_RE = re.compile(r'data-asana-gid="(\d+)"')
 _ASANA_TYPE_ATTACHMENT_RE = re.compile(r'data-asana-type="attachment"')
@@ -225,7 +224,7 @@ def _stable_uuid(existing_task_json_path: Path) -> str:
     fresh one every time. Matters most across full re-runs of this script
     (e.g. after fixing a bug, or picking up newly-imported tasks): if
     `build/` was already seeded into a real padmasana instance once, this
-    keeps every already-seeded task's identity stable so §10's upsert
+    keeps every already-seeded task's identity stable so the seeder's upsert
     matches existing rows instead of duplicating them."""
     existing = read_json(existing_task_json_path, default=None)
     if existing and existing.get("uuid"):
@@ -364,7 +363,7 @@ def _build_attachments(
     uploaded_by_gid = {a["asana_gid"]: a for a in uploaded_by_gid}
 
     # First comment (chronologically) that embeds a given attachment gid
-    # wins (DESIGN.md §5.7); comments is already sorted by created_at.
+    # wins; comments is already sorted by created_at.
     embedded_in: dict[str, dict] = {}
     for comment in comments:
         for gid in _embedded_attachment_gids(comment.get("html_text")):
@@ -454,7 +453,7 @@ def _gid_to_uuid_path(build_dir: Path) -> Path:
 
 
 def run_pass2(build_dir: Path) -> tuple[int, int]:
-    """Level-by-level isn't needed here the way it is in §10's live seeder -
+    """Level-by-level isn't needed here the way it is in the live seeder -
     every task's own `uuid` already exists on disk by the time pass 2 runs
     (pass 1's queue has fully drained), so a single sweep resolves every
     `parent_task_uuid` in one pass, regardless of how deep the tree goes.
@@ -543,7 +542,7 @@ def compile_build(build_dir: Path) -> dict[str, int]:
 
     # section_task's `order` needs every task in a section known at once -
     # assigned here, at compile time, ordered by each task's own created_at
-    # (DESIGN.md doesn't specify a source for this - Asana's own task-order-
+    # (Asana's own task-order-
     # within-a-section wasn't captured by the export - so this is the best
     # deterministic proxy available: oldest task first).
     by_section: dict[str, list[dict]] = {}

@@ -275,8 +275,8 @@ running:
 Job queue: /path/to/asana-migration/var/jobs.json  (checked 2026-09-16 13:08:14 IST)
 Running for: 78.2 min
 
-[##########################----]  85.1%  12971/15247 done, 2276 left
-  done:  12971   queued:   2273   running:      3   error:      0
+[##########################----]  85.0%  8500/10000 done, 1500 left
+  done:   8500   queued:   1497   running:      3   error:      0
 
 Save rate:
   overall:          165.9 jobs/min  (2.76/sec)  since it started
@@ -478,7 +478,7 @@ uv run padmasana-build-teams-and-boards
 - By default, assigns team ownership and board creator to the lowest Asana GID member. You can override specific team owners using `--team-owner`:
 
 ```bash
-uv run padmasana-build-teams-and-boards --team-owner 1205361916477120=1205361916477125
+uv run padmasana-build-teams-and-boards --team-owner 1200000000000001=1200000000000002
 ```
 
 ---
@@ -553,13 +553,24 @@ uv run padmasana-import-users \
   --workspace my-workspace \
   --organization-unit engineering
 ```
-- Fetches all workspace users from the Firebase Authorization service (identical to `padmasana-service`'s `import-users` CLI command).
+- Fetches all workspace users from the user-directory service (set `FIREBASE_AUTH_API_TOKEN` if it requires auth).
 - Writes and **merges** user records into `build/padmasana_users.json` (so running for multiple workspaces or organization units accumulates users rather than overwriting).
 - Automatically saves `--firebase-auth-api-url`, `--workspace`, and `--organization-unit` to `var/config.json`. After the first run, you can simply execute:
   ```bash
   uv run padmasana-import-users
   ```
 - Automatically re-runs user mapping and reports any Asana users who are still missing from Padmasana.
+
+#### 3. Create placeholder users for the rest
+```bash
+export PADMASANA_WORKSPACE_DOMAIN=example.org      # workspace domain
+export PADMASANA_ORGANIZATION_UNIT=/example.org    # organization unit
+export PADMASANA_EMAIL_DOMAIN=example.org          # optional, defaults to the workspace domain
+export PADMASANA_DEFAULT_LANG=en                   # optional
+uv run padmasana-create-placeholder-users
+```
+- Asana users the directory doesn't know ("Private User", "Deleted User", former members) get a synthetic Padmasana user, so every reference still resolves.
+- Numbering and codes are stored in `build/placeholder_users.json`, so re-running never renumbers anyone.
 
 ---
 
@@ -575,7 +586,7 @@ Displays a table of candidate tasks scored by number of attachments, comments, m
 
 #### Inspect a specific task:
 ```bash
-uv run padmasana-inspect-task --task-gid 1214535540091814
+uv run padmasana-inspect-task --task-gid 1200000000000010
 ```
 *(If `--task-gid` is omitted, it automatically picks the richest task in your build).*
 
@@ -599,10 +610,10 @@ uv run padmasana-format-docs \
 
 **HTML Transformations Performed:**
 1. **User Mentions**:
-   - *From*: `<a data-asana-type="user" data-asana-gid="1205361916477125">@Alice</a>`
+   - *From*: `<a data-asana-type="user" data-asana-gid="1200000000000002">@Alice</a>`
    - *To*: `<span class="mention" data-type="mention" data-id="user-ref-uuid" data-label="Alice" data-profile-url="" data-email="alice@company.com">@Alice</span>`
 2. **Inline Attachments & Images**:
-   - *From*: `<img data-asana-type="attachment" data-asana-gid="1205361916477130" src="..."/>`
+   - *From*: `<img data-asana-type="attachment" data-asana-gid="1200000000000003" src="..."/>`
    - *To*: `<img src="http://localhost:8080/files/<file_uuid>/download" data-file-uuid="<file_uuid>" alt="screenshot.png" />`
 3. **Asana Board & Task Links**:
    - *Board link*: `https://app.asana.com/0/<board_gid>/list` → `http://localhost:3000/my-boards/<board_uuid>`

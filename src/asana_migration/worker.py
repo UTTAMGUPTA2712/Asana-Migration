@@ -119,7 +119,7 @@ class _WorkerThread:
         # Defaults to asana_migration's own job handlers so every existing
         # caller (which never passed this) keeps working unmodified; other
         # packages that share this pool for their own job types (e.g.
-        # padmasana_migration, see its DESIGN.md §4) pass their own dict.
+        # padmasana_migration) pass their own dict.
         if handlers is None:
             from .importer import HANDLERS as handlers
         self.handlers = handlers

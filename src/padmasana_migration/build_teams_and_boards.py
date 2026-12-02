@@ -1,9 +1,9 @@
-"""Script 2 - `build_teams_and_boards.py` (DESIGN.md §7).
+"""Script 2 - `build_teams_and_boards.py`.
 
 Everything here is small enough to build in memory in one pass and write out
-at the end - no job queue, single-threaded (DESIGN.md §4). Never touches
-identity (DESIGN.md §5.3) - every reference to a person below is just their
-Asana `email`, carried straight through; §10 resolves it live, later.
+at the end - no job queue, single-threaded. Never touches
+identity - every reference to a person below is just their
+Asana `email`, carried straight through; the seeder resolves it live, later.
 
 Reads only from `data/` (via `asana_migration.storage.Paths`/`read_json`,
 the exact layout `asana_migration` already wrote - see its `storage.py`
@@ -180,11 +180,11 @@ def build(data_paths: Paths, team_owner_overrides: dict[str, str] | None = None,
 
 def _build_tags(data_paths: Paths, existing_tag_uuids: dict[str, str]) -> list[dict]:
     """`tag.color` is genuinely free text, `tag.name` is a per-locale `jsonb`
-    map (DESIGN.md §5.5) - workspace-wide, small, built in memory here the
+    map - workspace-wide, small, built in memory here the
     same way teams/boards are. A `uuid` is minted per tag so
     `build_tasks.py`'s `task_tag` pivot has a stable business key to
-    reference (DESIGN.md §10: "task and tag are each upserted and
-    re-queried by uuid before task_tag can be written").
+    reference (task and tag are each upserted and re-queried by uuid
+    before task_tag can be written).
 
     Asana allows many tags with the same name (this export: `critica` x11),
     padmasana shows them as one - so tags are merged by trimmed, case-

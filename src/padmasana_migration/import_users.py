@@ -1,28 +1,21 @@
-"""Client + build-time validation for padmasana's own identity source.
+"""Client + build-time validation for padmasana's identity source.
 
-`padmasana-service` resolves every `email` this package's build/ files
-reference into a `workspace_member.user_reference_code` live, at seed time
-(DESIGN.md §10) - this package itself never touches that table. But
-`user_reference_code` comes from the same place padmasana-service's own
-`import-users` CLI command gets it from
-(`modules/shared/infrastructure/cli-commands/commands/import-users.
-command.ts` -> `ImportUsersOrchestrator` ->
-`FirebaseAuthorizationServiceClient.importWorkspaceUsers`): a plain,
-unauthenticated `POST {FIREBASE_AUTH_API_URL}/workspace-users/import`
-against the Firebase Authorization service, with `{workspace,
-organization_unit}` as the body - a trusted service-to-service call, no
-token/header involved on either side.
+At seed time padmasana resolves every `email` this package's build/ files
+reference into a `workspace_member.user_reference_code`; this package
+never writes that table itself. The codes come from the workspace's
+user-directory service (`POST {FIREBASE_AUTH_API_URL}/workspace-users/import`
+with `{workspace, organization_unit}` as the body).
 
-This module makes that exact same call so this package can save the
-result to `build/padmasana_users.json` and cross-check every email
-build/'s files reference against it - surfacing offline, before a real
-seed run, what DESIGN.md §10 says padmasana would otherwise hard-error on
-("a hard error, halting the run, if it's missing").
+This module makes that same call so the result can be saved to
+`build/padmasana_users.json` and every email referenced in build/ can be
+cross-checked offline, before a real seed run, instead of failing halfway
+through seeding on a missing user.
 """
 
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 
 import requests
@@ -41,17 +34,19 @@ class ImportUsersError(Exception):
 def fetch_workspace_users(
     base_url: str, workspace: str, organization_unit: str, timeout: float = 60.0,
 ) -> list[dict]:
-    """`POST {base_url}/workspace-users/import`, no auth (see module
-    docstring - the real client sends none either). Returns the same
-    normalized shape `ImportUsersOrchestrator` builds from the raw
-    response: `{user_reference_code, email, name, last_name, profile_url,
-    workspace}`. The raw response is flattened one level first, matching
-    the orchestrator's own `firebaseUsers.flat()` (harmless if it was
+    """`POST {base_url}/workspace-users/import`. Sends a Bearer token when
+    `FIREBASE_AUTH_API_TOKEN` is set. Returns normalized users:
+    `{user_reference_code, email, name, last_name, profile_url, workspace}`.
+    The raw response is flattened one level first (harmless if it was
     already flat)."""
     url = f"{base_url.rstrip('/')}/workspace-users/import"
+    headers = {"Accept": "application/json"}
+    token = os.environ.get("FIREBASE_AUTH_API_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     resp = requests.post(
         url, json={"workspace": workspace, "organization_unit": organization_unit},
-        headers={"Accept": "application/json"}, timeout=timeout,
+        headers=headers, timeout=timeout,
     )
     if resp.status_code not in (200, 201):
         raise ImportUsersError(f"POST {url} -> {resp.status_code}: {resp.text[:500]}")

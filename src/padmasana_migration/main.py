@@ -1,5 +1,5 @@
-"""CLI entry points for the three scripts in DESIGN.md §4, plus
-`import-users` (identity, not in DESIGN.md - see `import_users.py`).
+"""CLI entry points for the three build scripts (upload attachments, build
+teams and boards, build tasks), plus `import-users` (see `import_users.py`).
 
     uv run padmasana-import-users --workspace <ws> --organization-unit <ou>
     uv run padmasana-build-teams-and-boards
@@ -8,7 +8,7 @@
 
 (`uv run padmasana-migration <subcommand>` works too - all five console
 scripts point at the same subcommands below.) Each is independently
-resumable (DESIGN.md §4) - stop and re-run any of them any time.
+resumable - stop and re-run any of them any time.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ def _configure_logging(verbose: bool) -> None:
 
 
 def _parse_team_owner_overrides(raw: list[str] | None) -> dict[str, str]:
-    """`--team-owner <team_gid>=<user_gid>`, repeatable (DESIGN.md §2)."""
+    """`--team-owner <team_gid>=<user_gid>`, repeatable."""
     overrides: dict[str, str] = {}
     for item in raw or []:
         if "=" not in item:
@@ -454,8 +454,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     import_users = sub.add_parser(
         "import-users",
-        help="Fetch padmasana's own workspace users - the exact same call padmasana-service's own "
-             "`import-users` CLI command makes to the Firebase Authorization service - and save them "
+        help="Fetch padmasana's workspace users from the user-directory service and save them "
              "to build/padmasana_users.json, then validate every email build/ references against it.",
     )
     import_users.add_argument(
@@ -494,12 +493,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Script 1: upload every downloaded attachment to the file-service.",
     )
     upload_attachments.add_argument("--file-service-url", required=True, help="e.g. http://localhost:8080")
-    upload_attachments.add_argument("--file-service-token", help="Sent as Authorization: Bearer <token> if given (DESIGN.md §2).")
+    upload_attachments.add_argument("--file-service-token", help="Sent as Authorization: Bearer <token> if given.")
     upload_attachments.add_argument(
         "--file-service-path",
         help="Value sent as the file service's `path` field (any string; e.g. padmasana/develop). "
-             "Saved to var/config.json; default: env NEXT_PUBLIC_FILES_STORAGE_PATH, else \"/\" "
-             "(same as padmasana-app).",
+             "Saved to var/config.json; default: env NEXT_PUBLIC_FILES_STORAGE_PATH, else \"/\".",
     )
     upload_attachments.add_argument("--concurrency", type=int, default=8, metavar="N")
     upload_attachments.add_argument("-v", "--verbose", action="store_true")

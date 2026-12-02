@@ -15,8 +15,8 @@ them so they can be created in padmasana and referenced like anyone else:
 * "Deleted User"              -> `Deleted User 1`, `Deleted User 2`, ...
 * anyone with an email        -> first matched to an existing real user with
                                  the same email local part (other domain alias);
-                                 otherwise name derived from it (`jordy.villao@x` ->
-                                 `Jordy Villao`), real email kept
+                                 otherwise name derived from it (`jane.doe@x` ->
+                                 `Jane Doe`), real email kept
 * anyone with only a name     -> that name, synthetic email
 
 `user_reference_code` is a deterministic 21-digit number (same length as
@@ -33,28 +33,38 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
 import re
 import unicodedata
 from pathlib import Path
 
 from asana_migration.storage import read_json, write_json
 
+from .config import get_padmasana_config
 from .import_users import write_users
 
 log = logging.getLogger("padmasana_migration.placeholder_users")
 
 PLACEHOLDER_FILE = "placeholder_users.json"
 
-# Static on purpose - not read from config. Verified against the real Firebase
-# data: `funiber.org` + `/ctdesarrollo.org` is an existing combination (80
-# real users, all `@funiber.org`), with `es` as the preferred language of
-# ~92% of all users.
+# Workspace every placeholder user is created in. Read from env first, then
+# the `padmasana` section of the git-ignored var/config.json
+# (`placeholder_domain`, `placeholder_organization_unit`,
+# `placeholder_email_domain`, `placeholder_lang`), else neutral defaults.
+_CFG = get_padmasana_config()
+
+
+def _setting(env: str, key: str, default: str) -> str:
+    return os.environ.get(env) or _CFG.get(key) or default
+
+
 WORKSPACE = {
-    "domain": "funiber.org",
-    "organization_unit": "/ctdesarrollo.org",
-    "lang": [{"languageCode": "es", "preference": "preferred"}],
+    "domain": _setting("PADMASANA_WORKSPACE_DOMAIN", "placeholder_domain", "example.org"),
+    "organization_unit": _setting("PADMASANA_ORGANIZATION_UNIT", "placeholder_organization_unit", "/example.org"),
+    "lang": [{"languageCode": _setting("PADMASANA_DEFAULT_LANG", "placeholder_lang", "en"),
+              "preference": "preferred"}],
 }
-EMAIL_DOMAIN = "funiber.org"
+EMAIL_DOMAIN = _setting("PADMASANA_EMAIL_DOMAIN", "placeholder_email_domain", WORKSPACE["domain"])
 CODE_PREFIX = "999"
 
 
@@ -92,7 +102,7 @@ def _kind(u: dict) -> str:
 
 def _real_user_index(users: list[dict]) -> dict[str, list[dict]]:
     """Real (non-placeholder) padmasana users by email local part, so an Asana
-    `jordy.villao@ctdesarrollo.org` finds the existing `jordy.villao@funiber.org`
+    `jane.doe@alias.example` finds the existing `jane.doe@example.org`
     (same person, other domain alias) instead of getting a duplicate fabricated."""
     idx: dict[str, list[dict]] = {}
     for p in users:

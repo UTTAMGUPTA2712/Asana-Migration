@@ -55,8 +55,7 @@ IMG_ATTACHMENT_RE = re.compile(
     re.IGNORECASE,
 )
 # Asana's own inline `<img>` tags carry the real pixel size as
-# `data-src-width`/`data-src-height`. padmasana-app's own image upload flow
-# (editor.tsx's `buildImagePlaceholderStyle`) sizes a freshly-inserted image
+# `data-src-width`/`data-src-height`. The app's own image upload flow sizes a freshly-inserted image
 # the same way - `width`/`height` attrs plus a matching
 # `aspect-ratio: W / H; max-width: 100%; width: Wpx; height: auto;` style -
 # so migrated images are reproduced with that same markup rather than a
@@ -806,7 +805,7 @@ def _rank_groups(rows: list[dict], group_key: str) -> int:
 
 # Asana tag color name -> (background, text) as padmasana-app renders them:
 # `tag.color` / `tag.text_color` are used directly as CSS colors
-# (padmasana-app get-tag-colors.ts). "none" -> the app's own default chip.
+# "none" -> the app's own default chip.
 ASANA_TAG_COLORS: dict[str, tuple[str, str]] = {
     "none": ("#eeeeee", "#424242"),
     "red": ("#e8384f", "#ffffff"),

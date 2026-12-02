@@ -14,3 +14,7 @@ wheels/
 /data*/
 
 *.tar.gz
+# Internal docs and specs - kept locally, never published
+src/padmasana_migration/DESIGN.md
+src/padmasana_migration/padmasana_erd.png
+openapi.yml

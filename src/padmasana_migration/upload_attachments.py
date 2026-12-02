@@ -1,23 +1,22 @@
-"""Script 1 - `upload_attachments.py` (DESIGN.md §6).
+"""Script 1 - `upload_attachments.py`.
 
 Walks every task's `attachments.json` under `data/`, one upload job per
 attachment, reusing `asana_migration`'s own `JobQueue`/`WorkerPool` (its own
-queue file, `var/padmasana_jobs.json` - DESIGN.md §4). `data/` is never
+queue file, `var/padmasana_jobs.json`). `data/` is never
 edited; the result lands in `build/tasks/<task_gid>/uploaded_attachments.json`.
 
 Real files (`host == "asana"`) are uploaded via the file-service's
 `POST /files`; the response is saved verbatim as this attachment's
-`metadata` (DESIGN.md §5.7). Link-only attachments (`gdrive`/`external`)
+`metadata`. Link-only attachments (`gdrive`/`external`)
 have nothing to upload - they're carried over as a small
 `{url, original_name, source, asana_gid}` record instead.
 
-DESIGN.md §6/§8 both name this script's output `attachments.json` - but §8
-also has `build_tasks.py` write a *different*, task-level-only
-`attachments.json` under the very same per-task directory once it's done
-splitting task-level from comment-level (§5.7). Writing both under the
+Naming this script's output `attachments.json` would clash: `build_tasks.py`
+writes a *different*, task-level-only `attachments.json` under the very same
+per-task directory once it's done splitting task-level from comment-level. Writing both under the
 identical filename would mean `build_tasks.py` clobbers this script's own
 upload bookkeeping the moment it runs, breaking the exact
-independently-resumable-scripts guarantee DESIGN.md §4 asks for (a later
+independently-resumable-scripts guarantee (a later
 `upload_attachments.py` run for a newly-added attachment would wrongly
 think nothing's uploaded yet, since `already_uploaded_gids` reads whatever
 `build_tasks.py` most recently overwrote here). This script's own staging
@@ -44,8 +43,7 @@ from .file_service_client import FileServiceClient
 log = logging.getLogger("padmasana_migration.upload_attachments")
 
 # The file service's `path` field - just a label, any string is accepted.
-# Same fallback as padmasana-app's own upload (`use-upload-file.ts`:
-# `NEXT_PUBLIC_FILES_STORAGE_PATH || "/"`). `--file-service-path` overrides it.
+# Defaults to the app's storage path, else "/". `--file-service-path` overrides it.
 DEFAULT_UPLOAD_PATH = os.environ.get("NEXT_PUBLIC_FILES_STORAGE_PATH") or "/"
 
 try:

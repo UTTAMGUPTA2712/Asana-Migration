@@ -1,16 +1,15 @@
 """Everything about resolving *who* an Asana person is, from the export.
 
 No script in this package writes or resolves padmasana identity rows - that
-happens live, at seed time, against padmasana's own database (DESIGN.md
-§5.3, §10). Every reference this package writes is just the person's Asana
+happens live, at seed time, against padmasana's own database. Every reference this package writes is just the person's Asana
 `email`, carried straight through.
 
 Two things still need doing entirely offline, from the export alone:
 
-- **Picking a team/board's owner/creator** (DESIGN.md §2, §5.4) - Asana
+- **Picking a team/board's owner/creator** - Asana
   names none, so the rule is the lowest-gid member, overridable per team.
 - **Resolving the *target* person of a `assigned`/`unassigned` story**
-  (DESIGN.md §5.8) - Asana's Stories API gives no structured field for this,
+  - Asana's Stories API gives no structured field for this,
   only an inline profile link buried in `html_text`. Recovering an email
   from that link's gid means already knowing every person's gid -> email in
   this workspace, which is what `build_person_registry` below collects, once,
@@ -217,8 +216,7 @@ def email_of(person: dict | None) -> str | None:
 
 
 def lowest_gid_person(people: list[dict]) -> dict | None:
-    """The stable, deterministic default for "no owner named" (DESIGN.md
-    §2): the lowest-gid person among a team/project's own members. Asana
+    """The stable, deterministic default for "no owner named": the lowest-gid person among a team/project's own members. Asana
     gids are numeric strings, so this compares numerically, not
     lexicographically."""
     with_gid = [p for p in people if p.get("gid")]
@@ -259,8 +257,7 @@ def resolve_profile_link_email(html_text: str | None, registry: dict[str, dict])
     own `created_by`). Returns (email, gid) - email is None if that gid
     never showed up anywhere else in the export with a real email attached,
     in which case the caller falls back to the plain name in the story's
-    `text` (DESIGN.md §5.8 - best-effort, same spirit as the renamed/
-    description-updated caveat)."""
+    `text` (best-effort, like the renamed/description-updated events)."""
     gids = PROFILE_GID_RE.findall(html_text or "")
     if not gids:
         return None, None
@@ -276,8 +273,8 @@ class RefResolver:
     """Asana email (as written in every build/ row) -> padmasana
     `user_reference_code`.
 
-    The build carries Asana's emails, which for ~70 people differ from their
-    padmasana email (`x@ctdesarrollo.org` vs `x@funiber.org`), so the seeder
+    The build carries Asana's emails, which for some people differ from their
+    padmasana email (a domain alias, e.g. `x@alias.example` vs `x@example.org`), so the seeder
     can't match on email. `user_to_asana_gid.json` already ties every Asana
     user to the right code - this indexes it by every email it knows for them.
 

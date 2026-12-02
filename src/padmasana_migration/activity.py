@@ -1,6 +1,6 @@
-"""Turns one task's `stories.json` (+ its already-built `comments`, DESIGN.md
-§5.8) into padmasana's `task_activity_log` rows - the 13 fixed event types
-in DESIGN.md §5.8's table, nothing else. Everything in `stories.json` with
+"""Turns one task's `stories.json` (+ its already-built `comments`) into
+padmasana's `task_activity_log` rows - only its fixed event types,
+nothing else. Everything in `stories.json` with
 no row in that table (custom fields, tags, dependencies, mentions, rule
 automations, reactions, `comment_added` - covered instead via `comments.json`
 directly, ...) is left out rather than force-fit.
@@ -8,7 +8,7 @@ directly, ...) is left out rather than force-fit.
 Asana's story `text` gives *some* of what a fixed-shape event needs and not
 the rest - documented per parser below. Where it's genuinely unrecoverable
 (no per-event content, only the task's current, final state), the gap is
-left as `""` rather than invented (DESIGN.md's own "best-effort" caveat for
+left as `""` rather than invented (best-effort for
 `task_renamed`/`task_description_updated`).
 """
 
@@ -70,7 +70,7 @@ def build_activity_log(
     """`comments` is the list already built by `build_tasks.py` (each with
     its own generated `uuid`, in the same order as `comments.json`) - every
     entry becomes exactly one `task_comment_added` row here, keyed by that
-    `uuid` (DESIGN.md §5.8). `stories.json`'s own `comment_added` entries are
+    `uuid`. `stories.json`'s own `comment_added` entries are
     never read for this - `comments.json` is the source of truth."""
     events: list[dict] = []
 
@@ -171,8 +171,7 @@ def build_activity_log(
                     "board_name": m.group(3) if m else None,
                 },
             })
-        # else: no padmasana event type for this story subtype - left out
-        # (DESIGN.md §5.8's final paragraph).
+        # else: no padmasana event type for this story subtype - left out.
 
         # The story gid is what makes each row's uuid stable across rebuilds
         # (see build_tasks._activity_uuid).
@@ -194,7 +193,7 @@ def build_activity_log(
 
 
 def _collapse_consecutive(events: list[dict]) -> list[dict]:
-    """Mirrors `TaskActivityLog.record()`'s own behavior (DESIGN.md §5.8):
+    """Mirrors `TaskActivityLog.record()`'s own behavior:
     consecutive `task_renamed`/`task_description_updated` rows from the same
     actor merge into one (latest `new_value` wins) instead of piling up as
     separate rows."""
